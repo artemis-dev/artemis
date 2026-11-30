@@ -238,7 +238,7 @@ Bool_t TStreamingEventStore::GetTimeFrame() {
          int payloadLength = fHeaderTF->GetLength() - fHeaderTF->GetHeaderLength();
          fDataSource->Read(fBuffer, payloadLength);
 #if USE_MPI
-      } else if (fUseMPI && (fHeaderTF->GetTimeFrameID() % fNPE) != fRankID) {
+      } else if (fUseMPI && ((fHeaderTF->GetTimeFrameID()>>2) % fNPE) != fRankID) {
          if (fVerboseLevel > 2) Info("GetTimeFrame","TimeFrameID %d is not for this rank %d",fHeaderTF->GetTimeFrameID(),fRankID);
          int payloadLength = fHeaderTF->GetLength() - fHeaderTF->GetHeaderLength();
          fDataSource->Read(fBuffer, payloadLength);
