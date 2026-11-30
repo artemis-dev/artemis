@@ -8,6 +8,14 @@
 #ifndef TSTREAMINGEVENTSTORE_H_V2
 #define TSTREAMINGEVENTSTORE_H_V2
 
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
+#ifdef HAVE_MPI_H
+#include <mpi.h>
+#endif
+
 
 #include "TProcessor.h"
 #include "IEventStore.h"
@@ -90,6 +98,12 @@ protected:
    virtual void NotifyEndOfRun();
 
    bool fIsMaster;
+
+#if USE_MPI
+   Int_t fNPE;//!
+   Int_t fRankID;//!
+   Int_t fUseMPI;//!
+#endif
 
    TDataSource      *fDataSource; //!
    TRunInfo         *fPresentRunInfo; //!

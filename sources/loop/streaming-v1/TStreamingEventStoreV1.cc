@@ -149,6 +149,14 @@ void TStreamingEventStore::Init(TEventCollection *col) {
    fEventHeader->SetEventNumberTotal(fStartFrame);
 
    fIsEOB = true;
+
+#if USE_MPI
+   MPI_Initialized(&fUseMPI);
+   if (fUseMPI) {
+      MPI_Comm_size(MPI_COMM_WORLD, &fNPE);
+      MPI_Comm_rank(MPI_COMM_WORLD, &fRankID);
+   }
+#endif
 }
 
 void TStreamingEventStore::PreProcess() {
@@ -229,6 +237,12 @@ Bool_t TStreamingEventStore::GetTimeFrame() {
          // if the timeframe contains only meta information skip
          int payloadLength = fHeaderTF->GetLength() - fHeaderTF->GetHeaderLength();
          fDataSource->Read(fBuffer, payloadLength);
+#if USE_MPI
+      } else if (fUseMPI && (fHeaderTF->GetTimeFrameID() % fNPE) != fRankID) {
+         if (fVerboseLevel > 2) Info("GetTimeFrame","TimeFrameID %d is not for this rank %d",fHeaderTF->GetTimeFrameID(),fRankID);
+         int payloadLength = fHeaderTF->GetLength() - fHeaderTF->GetHeaderLength();
+         fDataSource->Read(fBuffer, payloadLength);
+#endif         
       } else {
          fEventHeader->ResetBit(0x1<<15);
          if (fHeaderTF->IsType(fHeaderTF->SLICE | (0x1<<15))) {
@@ -475,7 +489,7 @@ Bool_t TStreamingEventStore::GetHeartBeatFrame() {
             fSubTimeFrameSize[i] = 0;
             // Info("GetHeartBeatFrame","used all");
          }
-#endif         
+#endif
       }
    }
    return kTRUE;
