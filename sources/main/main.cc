@@ -28,8 +28,8 @@ int main (int argc, char **argv)
 #ifdef USE_MPI
   // check option
   char opt;
-  bool flag;
-  while ((opt = getopt(argc,argv,"i:qlb")) != -1) {
+  bool flag = false;
+  while ((opt = getopt(argc,argv,"iqlb")) != -1) {
     switch(opt) {
     case 'i':
       flag = 1;
