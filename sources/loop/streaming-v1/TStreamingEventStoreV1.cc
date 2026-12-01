@@ -36,13 +36,22 @@
 #include "sw/redis++/utils.h"
 #endif
 
+#ifdef HAVE_CONFIG_H
+#include "config.h"
+#endif
+
+#ifdef USE_MPI
+#include "TMpiFileDataSource.h"
+#endif
+
 
 ClassImp(art::v1::TStreamingEventStore)
 
     using art::v1::TStreamingEventStore;
 
 TStreamingEventStore::TStreamingEventStore()
-   : fDataSource(NULL), fBuffer(NULL), fPresentRunInfo(nullptr) {
+   : fDataSource(NULL), fPresentRunInfo(nullptr), fBuffer(NULL) {
+
    auto segdata = fSegmentedData(
        "SegmentedData", "The name of output segmented data", "segdata");
    dynamic_cast<OutputData<TSegmentedData> *>(segdata)->SetDoAuto(kFALSE);
@@ -174,7 +183,7 @@ void TStreamingEventStore::Process() {
 
    // stop after exceeding maximum number of event
    if (fMaxFrames > 0 && fEventHeader->GetEventNumberTotal() > fMaxFrames) {
-      Info("Process","event number %d reach at maxframe %d",fEventHeader->GetEventNumberTotal(),fMaxFrames.Value());
+      Info("Process","event number %lld reach at maxframe %d",fEventHeader->GetEventNumberTotal(),fMaxFrames.Value());
       SetStopEvent();
       SetStopLoop();
       SetEndOfRun();
@@ -222,11 +231,11 @@ Bool_t TStreamingEventStore::GetTimeFrame() {
    while (!found) {
       fDataSource->Read(fBuffer, art::streaming::v1::HDR_BASE_LENGTH);
       fDataSource->Seek(-art::streaming::v1::HDR_BASE_LENGTH, SEEK_CUR);
-      if (fVerboseLevel > 2) Info("GetTimeFrame", "%016lx", *(uint64_t *)fBuffer);
+      if (fVerboseLevel > 2) Info("GetTimeFrame", "%016llx", *(uint64_t *)fBuffer);
       fHeaderTF->ReadBaseFrom(fBuffer);
       fDataSource->Read(fBuffer, fHeaderTF->GetHeaderLength());
       if (!fHeaderTF->IsHeaderTF(*(uint64_t *)fBuffer)) {
-         if (fVerboseLevel > 2) Info("GetTimeFrame", "Maybe not TF ? %016lx != %016lx", *(uint64_t *)fBuffer,fHeaderTF->Magic());
+         if (fVerboseLevel > 2) Info("GetTimeFrame", "Maybe not TF ? %016llx != %016llx", *(uint64_t *)fBuffer,fHeaderTF->Magic());
          // this is not the header, ignore
          return kFALSE;
       }
@@ -236,12 +245,12 @@ Bool_t TStreamingEventStore::GetTimeFrame() {
          if (fVerboseLevel > 2) fHeaderTF->Print();
          // if the timeframe contains only meta information skip
          int payloadLength = fHeaderTF->GetLength() - fHeaderTF->GetHeaderLength();
-         fDataSource->Read(fBuffer, payloadLength);
+            fDataSource->Seek(payloadLength, SEEK_CUR);
 #if USE_MPI
       } else if (fUseMPI && ((fHeaderTF->GetTimeFrameID()>>2) % fNPE) != fRankID) {
-         if (fVerboseLevel > 2) Info("GetTimeFrame","TimeFrameID %d is not for this rank %d",fHeaderTF->GetTimeFrameID(),fRankID);
+         if (fVerboseLevel > 2) Info("GetTimeFrame","TimeFrameID %u is not for this rank %d",fHeaderTF->GetTimeFrameID(),fRankID);
          int payloadLength = fHeaderTF->GetLength() - fHeaderTF->GetHeaderLength();
-         fDataSource->Read(fBuffer, payloadLength);
+            fDataSource->Seek(payloadLength, SEEK_CUR);
 #endif         
       } else {
          fEventHeader->ResetBit(0x1<<15);
@@ -315,7 +324,7 @@ Bool_t TStreamingEventStore::GetSubTimeFrame() {
          if (!TStreamingHeaderSTF::IsHeaderSTF(*(uint64_t *)fBuffer)) {
             if (fIsStandAlone) return kFALSE;
             // no time frame nor subtime frame is found, buffer is not ready
-            Warning("GetSubTimeFrame", "Header may not be ready %lx",
+            Warning("GetSubTimeFrame", "Header may not be ready %016llx",
                     *(uint64_t *)fBuffer);
          } else {
             break;
@@ -358,7 +367,7 @@ Bool_t TStreamingEventStore::GetSubTimeFrame() {
       fSubTimeFrameSize[0] = payloadSize;
    } else {
       if (fVerboseLevel > 2) {
-         Info("GetSubtimeFrame", "Read from time frame with %lu sources",
+         Info("GetSubtimeFrame", "Read from time frame with %llu sources",
               fNumSources);
       }
       char *buffer = fBuffer;
@@ -376,7 +385,7 @@ Bool_t TStreamingEventStore::GetSubTimeFrame() {
 
       for (uint64_t i = 0; i < fNumSources; ++i) {
          if (!TStreamingHeaderSTF::IsHeaderSTF(*(uint64_t *)buffer)) {
-            Warning("GetSubtimeFrame", "not STF header[%lu] : %lx", i,
+            Warning("GetSubtimeFrame", "not STF header[%llu] : %llx", i,
                     *(uint64_t *)buffer);
             fNumSources = i;
             break;
@@ -386,7 +395,7 @@ Bool_t TStreamingEventStore::GetSubTimeFrame() {
          fEventHeader->SetTimestamp(header->GetTimeFrameID());
          fSubTimeFrameBuffers[i] = buffer + header->GetHeaderLength();
 	 if (fVerboseLevel > 2) {
-	   Info("GetSubTimeFrame","buffer head %016lx",*(uint64_t*)fSubTimeFrameBuffers[i]);
+	   Info("GetSubTimeFrame","buffer head %016llx",*(uint64_t*)fSubTimeFrameBuffers[i]);
 	 }
          fSubTimeFrameSize[i] =
              header->GetLength() - header->GetHeaderLength();
@@ -519,7 +528,15 @@ Bool_t TStreamingEventStore::Open() {
    if (filename == "") {
       return kFALSE;
    }
+#if USE_MPI
+   if (fUseMPI) {
+      fDataSource = new TMpiFileDataSource(filename);
+   } else {
+      fDataSource = new TFileDataSource(filename);
+   }
+#else
    fDataSource = new TFileDataSource(filename);
+#endif
    if (fDataSource->IsPrepared()) {
       Info("Open", "DataSource with %s is preapred\n", filename.Data());
    } else {
@@ -533,7 +550,7 @@ Bool_t TStreamingEventStore::Open() {
    fDataSource->Seek(-art::streaming::v1::HDR_BASE_LENGTH,SEEK_CUR);
    fHeaderFS->ReadBaseFrom(fBuffer);
    if (fVerboseLevel > 2) {
-     Info("Open","magic          = %016lx",*(uint64_t*)fBuffer);
+     Info("Open","magic          = %016llx",*(uint64_t*)fBuffer);
      Info("Open","header length = %d",fHeaderFS->GetHeaderLength());
    }
    // fDataSource->Read(fBuffer, 304);
@@ -543,9 +560,9 @@ Bool_t TStreamingEventStore::Open() {
      fHeaderFS->Print();
    } else {
      Warning("Open","Header is not file header");
-     Info("Open","buffer1         = %016lx",*(uint64_t*)fBuffer);
-     Info("Open","buffer2         = %016lx",*(((uint64_t*)fBuffer)+1));
-     Info("Open","buffer3         = %016lx",*(((uint64_t*)fBuffer)+2));
+     Info("Open","buffer1         = %016llx",*(uint64_t*)fBuffer);
+     Info("Open","buffer2         = %016llx",*(((uint64_t*)fBuffer)+1));
+     Info("Open","buffer3         = %016llx",*(((uint64_t*)fBuffer)+2));
      NotifyEndOfRun();
      return false;
    }

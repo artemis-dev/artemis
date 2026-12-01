@@ -55,6 +55,7 @@ set(OBJECTS
     TRawDataMappingProcessor.cc
     TAttParameter.cc
     TUpdateAsyncStatusProcessor.cc
+    TMpiFileDataSource.cc
 )
 
 set(HEADERS
@@ -115,6 +116,7 @@ set(HEADERS
     IProcessorHelper.h
     IEventStore.h
     TUpdateAsyncStatusProcessor.h
+    TMpiFileDataSource.h
     )
 
     if(ZeroMQ_FOUND)
