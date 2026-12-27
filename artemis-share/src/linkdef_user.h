@@ -3,7 +3,7 @@
  * @brief
  *
  * @date   Created:       2013-08-12 14:48:07
- *         Last Modified: 2023-10-17 11:03:33 JST
+ *         Last Modified: "2026-09-13T15:59:26+09:00"
  * @author KAWASE Shoichiro <kawase@cns.s.u-tokyo.ac.jp>
  *
  *    Copyright (C) 2013 KAWASE Shoichiro, OTA Shinsuke All rights reserved
@@ -156,7 +156,9 @@
 #pragma link C++ class art::TModuleDecoderV830;
 #pragma link C++ class art::TModuleDecoderV1190_rcnp;
 #pragma link C++ class art::TModuleDecoderMXDC32_rcnp;
-
+#pragma link C++ class art::THitCluster;
+#pragma link C++ class art::TAkenoAnalyzer;
+#pragma link C++ class art::TMergeQTM;
 #endif // __CINT__
 
 #endif // LINKDEF_USER_H

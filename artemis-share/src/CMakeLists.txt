@@ -52,6 +52,7 @@ set(OBJECTS
     cont/TTrack.cc
     cont/TTimeDifference.cc
     cont/TCoinRegData.cc
+    cont/THitCluster.cc
 # decoder
 # scaler
     scaler/TCatScalerMappingProcessor.cc
@@ -162,7 +163,6 @@ set(OBJECTS
     rcnp_decoder/TModuleDecoderV830.cc
     rcnp_decoder/TModuleDecoderV1190_rcnp.cc
     rcnp_decoder/TModuleDecoderMXDC32_rcnp.cc
-
 )
 
 set(CAT_HEADERS
@@ -220,6 +220,7 @@ set(CONT_HEADERS
     TCoinRegData.h
     TChargeData.h
     TCatScalerData.h
+    THitCluster.h
 )
 set(CONVERTER_HEADERS
     TWalkConverter.h
@@ -317,6 +318,7 @@ set(SH04_HEADERS
     TBeamZ.h
     TBeamParameter.h
 )
+
 set(HEADERS
     TWalkCorrectionProcessor.h
     TTimingSubtractionProcessor.h
@@ -332,7 +334,7 @@ set(HEADERS
     TExtractOutputProcessor.h
     TDataCalibrationProcessor.h
     TMergeTrackProcessor.h
-    #TCatPosition.h
+
     constant.h
 )
 set(DIC_HEADERS ${HEADERS} ${CAT_HEADERS} ${COIN_HEADERS} ${COMMAND_HEADERS} ${CONT_HEADERS} ${CONVERTER_HEADERS}
@@ -352,7 +354,6 @@ list(TRANSFORM SCALER_HEADERS PREPEND "scaler/")
 list(TRANSFORM RCNP_HEADERS PREPEND "rcnp/")
 list(TRANSFORM RCNPDECODER_HEADERS PREPEND "rcnp_decoder/")
 list(TRANSFORM SH04_HEADERS PREPEND "sh04/")
-
 set(PUB_HEADERS ${HEADERS} ${CAT_HEADERS} ${COIN_HEADERS} ${COMMAND_HEADERS} ${CONT_HEADERS} ${CONVERTER_HEADERS}
     ${GATE_HEADERS} ${PLASTIC_HEADERS} ${MWDC_HEADERS} ${PPAC_HEADERS} ${SCALER_HEADERS}
     ${RCNP_HEADERS} ${RCNPDECODER_HEADERS} ${SH04_HEADERS})
